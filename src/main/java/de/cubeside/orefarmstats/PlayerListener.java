@@ -4,8 +4,8 @@ import com.sk89q.worldedit.bukkit.BukkitAdapter;
 import com.sk89q.worldguard.WorldGuard;
 import com.sk89q.worldguard.protection.regions.ProtectedRegion;
 import io.papermc.paper.datacomponent.DataComponentTypes;
-import java.util.UUID;
 import net.kyori.adventure.audience.Audience;
+import net.kyori.adventure.key.Key;
 import net.kyori.adventure.text.Component;
 import net.kyori.adventure.text.format.NamedTextColor;
 import org.bukkit.Location;
@@ -20,8 +20,8 @@ import org.bukkit.enchantments.Enchantment;
 import org.bukkit.entity.Chicken;
 import org.bukkit.entity.Entity;
 import org.bukkit.entity.EntityType;
-import org.bukkit.entity.Firework;
 import org.bukkit.entity.Player;
+import org.bukkit.entity.Snowball;
 import org.bukkit.entity.Strider;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.EventPriority;
@@ -40,6 +40,8 @@ import org.bukkit.event.player.PlayerBucketFillEvent;
 import org.bukkit.event.player.PlayerInteractEntityEvent;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.util.BoundingBox;
+
+import java.util.UUID;
 
 public class PlayerListener implements Listener {
     private final OreFarmStatsPlugin plugin;
@@ -97,9 +99,13 @@ public class PlayerListener implements Listener {
             Location loc = e.getBlock().getLocation();
             if (plugin.getKnownWorldIceSnowLocations(loc.getWorld()).add(loc)) {
                 plugin.addIceSnowMined(e.getPlayer());
+                if (plugin.isNowInEvent() && plugin.getCurrentEventWeek() >= 1) {
+                    plugin.addIceSnowChristmasMined(e.getPlayer());
+                }
             }
         }
 
+        /*
         if (plugin.isNowInEvent() && material == Material.WHEAT) {
             if (e.getBlock().getBlockData() instanceof Ageable ageable) {
                 if (ageable.getAge() == ageable.getMaximumAge()) {
@@ -107,7 +113,7 @@ public class PlayerListener implements Listener {
                 }
             }
         }
-        /*
+
          * if (plugin.isNowInEvent() && plugin.isGrass(material) && plugin.isWorldLogged(e.getBlock().getWorld())) {
          * Location loc = e.getBlock().getLocation();
          * if (plugin.getKnownWorldGrasscutLocations(loc.getWorld()).add(loc)) {
@@ -172,13 +178,24 @@ public class PlayerListener implements Listener {
             }
         }
 
-        if (plugin.isNowInEvent() && plugin.isIllager(e.getEntityType()) && e.getDamageSource().getDirectEntity() instanceof Firework) {
-            Location loc = e.getEntity().getLocation();
-            if (plugin.getKnownWorldEventMonsterkillingLocations(loc.getWorld()).add(player.getUniqueId(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
-                plugin.addBirthdayIllagerScore(player);
-            }
+        if (!plugin.isNowInEvent()) {
+            return;
         }
 
+        if (plugin.getCurrentEventWeek() >= 2 && e.getEntityType() == EntityType.BLAZE && e.getDamageSource().getDirectEntity() instanceof Snowball) {
+            Location loc = e.getEntity().getLocation();
+            if (plugin.getKnownWorldEventMonsterkillingLocations(loc.getWorld()).add(player.getUniqueId(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
+                plugin.addChristmasBlazesScore(player);
+            }
+        }
+        /*
+         * if (plugin.isIllager(e.getEntityType()) && e.getDamageSource().getDirectEntity() instanceof Firework) {
+         *   Location loc = e.getEntity().getLocation();
+         *   if (plugin.getKnownWorldEventMonsterkillingLocations(loc.getWorld()).add(player.getUniqueId(), loc.getBlockX() >> 4, loc.getBlockZ() >> 4)) {
+         *       plugin.addBirthdayIllagerScore(player);
+         *   }
+         * }
+         */
         /*
          * if (plugin.isNowInEvent() && plugin.isFly(type) && player != null) {
          * plugin.addFlySwat(player);
@@ -244,7 +261,7 @@ public class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onFeedingLuma(PlayerInteractEntityEvent e) {
-        if (!plugin.isNowInEvent()) {
+        if (!plugin.isNowInEvent() || plugin.getCurrentEventWeek() < 0) {
             if (e.getRightClicked().getUniqueId().equals(plugin.getReceivingEntity())) {
                 Audience.audience(e.getPlayer()).sendMessage(Component.text("Aktuell gibt es kein laufendes Event, wo du ein Item abgeben könntest.", NamedTextColor.GOLD));
             }
@@ -261,17 +278,22 @@ public class PlayerListener implements Listener {
         Entity receiver = e.getRightClicked();
 
         ItemStack[] stacks = e.getPlayer().getInventory().getContents();
+        Material giveItem = Material.RECOVERY_COMPASS;
         for (ItemStack item : stacks) {
-            if (item != null && item.getType() == Material.CAKE && Boolean.TRUE.equals(item.getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE))) {
+            if (item != null && item.getType() == giveItem && Boolean.TRUE.equals(item.getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE))) {
+                Key model = item.getData(DataComponentTypes.ITEM_MODEL);
+                if (model == null || model.compareTo(giveItem.key()) == 0) {
+                    continue;
+                }
                 item.subtract();
-                plugin.addBirthdayLumaScore(e.getPlayer());
-                receiver.getWorld().playSound(receiver.getLocation(), Sound.ENTITY_GENERIC_EAT, 1, 0.75f);
+                plugin.addChristmasLumaScore(e.getPlayer());
+                receiver.getWorld().playSound(receiver.getLocation(), Sound.ENTITY_SNOW_GOLEM_DEATH, 1, 0.75f);
                 BoundingBox box = receiver.getBoundingBox();
                 receiver.getWorld().spawnParticle(Particle.HEART, receiver.getLocation().add(0, box.getHeight() / 2, 0), 5, box.getWidthX() / 4 + 0.1, box.getHeight() / 4 + 0.1, box.getWidthZ() / 4 + 0.1);
                 return;
             }
         }
-        Audience.audience(e.getPlayer()).sendMessage(Component.text("Du hast keinen gültigen Kuchen in deinem Inventar.", NamedTextColor.GOLD));
+        Audience.audience(e.getPlayer()).sendMessage(Component.text("Du hast kein gültiges Item in deinem Inventar.", NamedTextColor.GOLD));
     }
 
     @EventHandler(priority = EventPriority.MONITOR, ignoreCancelled = true)

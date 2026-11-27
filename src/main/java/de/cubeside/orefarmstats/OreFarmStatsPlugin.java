@@ -24,22 +24,10 @@ import de.iani.cubesidestats.api.Ordering;
 import de.iani.cubesidestats.api.PlayerStatistics;
 import de.iani.cubesidestats.api.PlayerWithScore;
 import de.iani.cubesidestats.api.PositionAlgorithm;
+import de.iani.cubesidestats.api.ScoreComparison;
 import de.iani.cubesidestats.api.StatisticKey;
 import de.iani.cubesidestats.api.TimeFrame;
 import de.iani.cubesideutils.bukkit.commands.CommandRouter;
-import java.util.Arrays;
-import java.util.Calendar;
-import java.util.Collection;
-import java.util.EnumSet;
-import java.util.HashMap;
-import java.util.HashSet;
-import java.util.LinkedList;
-import java.util.List;
-import java.util.Map;
-import java.util.Map.Entry;
-import java.util.Set;
-import java.util.UUID;
-import java.util.stream.Collectors;
 import org.bukkit.Location;
 import org.bukkit.Material;
 import org.bukkit.Tag;
@@ -54,6 +42,22 @@ import org.bukkit.plugin.java.JavaPlugin;
 import org.bukkit.scheduler.BukkitRunnable;
 import org.bukkit.util.BlockVector;
 import org.jetbrains.annotations.Nullable;
+
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Collection;
+import java.util.EnumSet;
+import java.util.HashMap;
+import java.util.HashSet;
+import java.util.LinkedList;
+import java.util.List;
+import java.util.Map;
+import java.util.Map.Entry;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.Future;
+import java.util.logging.Level;
+import java.util.stream.Collectors;
 
 public class OreFarmStatsPlugin extends JavaPlugin {
 
@@ -115,6 +119,8 @@ public class OreFarmStatsPlugin extends JavaPlugin {
 
     private long eventStartMillis;
     private long eventEndMillis;
+    private long[] eventWeekMillis = new long[3];
+    private boolean[] eventWeekResets = new boolean[3];
     private long kuchenNachspawnEventEndMillis;
 
     private StatisticKey eventSchweinereitenStatsKey;
@@ -173,6 +179,20 @@ public class OreFarmStatsPlugin extends JavaPlugin {
     // private GlobalStatisticKey birthday2026CommunitySugarCaneStatsKey;
     private GlobalStatisticKey birthday2026CommunityIllagerKilledStatsKey;
 
+    private StatisticKey christmas2026DailyPlayerSnowIceStatsKey;
+    private StatisticKey christmas2026WeeklyPlayerSnowIceStatsKey;
+    private GlobalStatisticKey christmas2026DailyCommunitySnowIceStatsKey;
+    private GlobalStatisticKey christmas2026WeeklyCommunitySnowIceStatsKey;
+    private StatisticKey christmas2026DailyPlayerSnowmanFedStatsKey;
+    private StatisticKey christmas2026WeeklyPlayerSnowmanFedStatsKey;
+    private GlobalStatisticKey christmas2026DailyCommunitySnowmanFedStatsKey;
+    private GlobalStatisticKey christmas2026WeeklyCommunitySnowmanFedStatsKey;
+    private StatisticKey christmas2026DailyPlayerBlazesKilledStatsKey;
+    private StatisticKey christmas2026WeeklyPlayerBlazesKilledStatsKey;
+    private GlobalStatisticKey christmas2026DailyCommunityBlazesKilledStatsKey;
+    private GlobalStatisticKey christmas2026WeeklyCommunityBlazesKilledStatsKey;
+
+    private Map<StatisticKey, Future<Set<UUID>>> playersWithScores;
 
     @Override
     public void onEnable() {
@@ -335,10 +355,18 @@ public class OreFarmStatsPlugin extends JavaPlugin {
 
         Calendar c = Calendar.getInstance();
         c.set(Calendar.MILLISECOND, 0);
-        c.set(2026, Calendar.APRIL, 17, 0, 0, 0);
+        c.set(2026, Calendar.NOVEMBER, 29, 0, 0, 0);
         eventStartMillis = c.getTimeInMillis();
-        c.set(2026, Calendar.APRIL, 26, 19, 0, 0);
+        c.set(2027, Calendar.JANUARY, 1, 0, 0, 0);
         eventEndMillis = c.getTimeInMillis();
+
+        c.set(2026, Calendar.DECEMBER, 6, 0, 0, 0);
+        eventWeekMillis[0] = c.getTimeInMillis();
+        c.set(2026, Calendar.DECEMBER, 13, 0, 0, 0);
+        eventWeekMillis[1] = c.getTimeInMillis();
+        c.set(2026, Calendar.DECEMBER, 20, 0, 0, 0);
+        eventWeekMillis[2] = c.getTimeInMillis();
+
         c.set(2026, Calendar.MAY, 4, 0, 0, 0);
         kuchenNachspawnEventEndMillis = c.getTimeInMillis();
 
@@ -495,6 +523,41 @@ public class OreFarmStatsPlugin extends JavaPlugin {
         birthday2026CommunityIllagerKilledStatsKey = cubesideStatistics.getGlobalStatisticKey("birthday.2026.illager");
         birthday2026CommunityIllagerKilledStatsKey.setDisplayName("Illager gemeinsam besiegt");
 
+        christmas2026DailyPlayerSnowIceStatsKey = cubesideStatistics.getStatisticKey("christmas.2026.snowice");
+        christmas2026DailyPlayerSnowIceStatsKey.setDisplayName("Eis und Schnee abgebaut");
+        christmas2026DailyPlayerSnowIceStatsKey.setIsDailyStats(false);
+        christmas2026WeeklyPlayerSnowIceStatsKey = cubesideStatistics.getStatisticKey("christmas.2026.weekly.snowice");
+        christmas2026WeeklyPlayerSnowIceStatsKey.setDisplayName("Eis und Schnee diese Woche abgebaut");
+        christmas2026DailyCommunitySnowIceStatsKey = cubesideStatistics.getGlobalStatisticKey("christmas.2026.snowice");
+        christmas2026DailyCommunitySnowIceStatsKey.setDisplayName("Eis und Schnee gemeinsam abgebaut");
+        christmas2026DailyCommunitySnowIceStatsKey.setIsDailyStats(false);
+        christmas2026WeeklyCommunitySnowIceStatsKey = cubesideStatistics.getGlobalStatisticKey("christmas.2026.weekly.snowice");
+        christmas2026WeeklyCommunitySnowIceStatsKey.setDisplayName("Eis und Schnee gemeinsam diese Woche abgebaut");
+
+        christmas2026DailyPlayerSnowmanFedStatsKey = cubesideStatistics.getStatisticKey("christmas.2026.snowman");
+        christmas2026DailyPlayerSnowmanFedStatsKey.setDisplayName("Schneemänner abgebaut");
+        christmas2026DailyPlayerSnowmanFedStatsKey.setIsDailyStats(false);
+        christmas2026WeeklyPlayerSnowmanFedStatsKey = cubesideStatistics.getStatisticKey("christmas.2026.weekly.snowman");
+        christmas2026WeeklyPlayerSnowmanFedStatsKey.setDisplayName("Schneemänner diese Woche abgebaut");
+        christmas2026DailyCommunitySnowmanFedStatsKey = cubesideStatistics.getGlobalStatisticKey("christmas.2026.snowman");
+        christmas2026DailyCommunitySnowmanFedStatsKey.setDisplayName("Schneemänner gemeinsam abgebaut");
+        christmas2026DailyCommunitySnowmanFedStatsKey.setIsDailyStats(false);
+        christmas2026WeeklyCommunitySnowmanFedStatsKey = cubesideStatistics.getGlobalStatisticKey("christmas.2026.weekly.snowman");
+        christmas2026WeeklyCommunitySnowmanFedStatsKey.setDisplayName("Schneemänner gemeinsam diese Woche abgebaut");
+
+        christmas2026DailyPlayerBlazesKilledStatsKey = cubesideStatistics.getStatisticKey("christmas.2026.blazes");
+        christmas2026DailyPlayerBlazesKilledStatsKey.setDisplayName("Blazes getötet");
+        christmas2026DailyPlayerBlazesKilledStatsKey.setIsDailyStats(false);
+        christmas2026WeeklyPlayerBlazesKilledStatsKey = cubesideStatistics.getStatisticKey("christmas.2026.weekly.blazes");
+        christmas2026WeeklyPlayerBlazesKilledStatsKey.setDisplayName("Blazes diese Woche getötet");
+        christmas2026DailyCommunityBlazesKilledStatsKey = cubesideStatistics.getGlobalStatisticKey("christmas.2026.blazes");
+        christmas2026DailyCommunityBlazesKilledStatsKey.setDisplayName("Blazes gemeinsam getötet");
+        christmas2026DailyCommunityBlazesKilledStatsKey.setIsDailyStats(false);
+        christmas2026WeeklyCommunityBlazesKilledStatsKey = cubesideStatistics.getGlobalStatisticKey("christmas.2026.weekly.blazes");
+        christmas2026WeeklyCommunityBlazesKilledStatsKey.setDisplayName("Blazes gemeinsam diese Woche getötet");
+
+        playersWithScores = new HashMap<>();
+
         veggieStatsKeysMap = new HashMap<>();
         // veggieStatsKeysMap.put(Material.SUGAR_CANE, List.of(birthday2026PlayerSugarCaneStatsKey, birthday2026CommunitySugarCaneStatsKey));
         // veggieStatsKeysMap.put(Material.WHEAT, List.of(birthday2026PlayerWheatStatsKey, birthday2026CommunityWheatStatsKey));
@@ -539,6 +602,21 @@ public class OreFarmStatsPlugin extends JavaPlugin {
                 }
             }
         }.runTaskTimer(this, 6000L, 6000L);
+
+        new BukkitRunnable() {
+            @Override
+            public void run() {
+                long now = System.currentTimeMillis();
+                if (now >= eventEndMillis) {
+                    this.cancel();
+                    return;
+                }
+                if (!isNowInEvent()) {
+                    return;
+                }
+                checkForNewWeek();
+            }
+        }.runTaskTimer(this, 1L, 20L);
 
         /*
          * // alte Monats .dat Dateien löschen
@@ -812,6 +890,63 @@ public class OreFarmStatsPlugin extends JavaPlugin {
         return now >= eventStartMillis && now < eventEndMillis;
     }
 
+    public int getCurrentEventWeek() {
+        long now = System.currentTimeMillis();
+        if (!isNowInEvent()) {
+            return -1;
+        }
+        for (int i = 0; i < eventWeekMillis.length; i++) {
+            if (now < eventWeekMillis[i]) {
+                return i;
+            }
+        }
+        return eventWeekMillis.length;
+    }
+
+    public void checkForNewWeek() {
+        long now = System.currentTimeMillis();
+        for (int i = 0; i < eventWeekResets.length; i++) {
+            if (!eventWeekResets[i] && now >= eventWeekMillis[i]) {
+                resetWeekStatsKey(i);
+            }
+        }
+    }
+
+    private void resetWeekStatsKey(int index) {
+        for (Entry<StatisticKey, Future<Set<UUID>>> entry : new HashSet<>(playersWithScores.entrySet())) {
+            if (entry.getValue().isDone()) {
+                try {
+                    for (UUID playerId : entry.getValue().get()) {
+                        cubesideStatistics.getStatistics(playerId).setScore(entry.getKey(), 0);
+                    }
+                    playersWithScores.remove(entry.getKey());
+                    if (playersWithScores.isEmpty()) {
+                        eventWeekResets[index] = true;
+                        return;
+                    }
+                } catch (Exception e) {
+                    playersWithScores.remove(entry.getKey());
+                    getLogger().log(Level.WARNING, "Players from key " + entry.getKey().getName() + " could not be retrieved: " + e.getMessage(), e);
+                }
+            }
+        }
+
+        if (!playersWithScores.isEmpty()) {
+            return;
+        }
+
+        GlobalStatistics gStats = cubesideStatistics.getGlobalStatistics();
+        gStats.setValue(christmas2026WeeklyCommunitySnowIceStatsKey, 0);
+        gStats.setValue(christmas2026WeeklyCommunitySnowmanFedStatsKey, 0);
+        gStats.setValue(christmas2026WeeklyCommunityBlazesKilledStatsKey, 0);
+        getLogger().log(Level.INFO, "Global weekly statKeys reseted.");
+
+        playersWithScores.put(christmas2026WeeklyPlayerSnowIceStatsKey, christmas2026WeeklyPlayerSnowIceStatsKey.findPlayersByScore(ScoreComparison.GREATER_THAN, 0, TimeFrame.ALL_TIME, null));
+        playersWithScores.put(christmas2026WeeklyPlayerSnowmanFedStatsKey, christmas2026WeeklyPlayerSnowmanFedStatsKey.findPlayersByScore(ScoreComparison.GREATER_THAN, 0, TimeFrame.ALL_TIME, null));
+        playersWithScores.put(christmas2026WeeklyPlayerBlazesKilledStatsKey, christmas2026WeeklyPlayerBlazesKilledStatsKey.findPlayersByScore(ScoreComparison.GREATER_THAN, 0, TimeFrame.ALL_TIME, null));
+
+    }
+
     public boolean isNowInKuchenNachspawnEvent() {
         long now = System.currentTimeMillis();
         return now >= eventStartMillis && now < kuchenNachspawnEventEndMillis;
@@ -923,6 +1058,17 @@ public class OreFarmStatsPlugin extends JavaPlugin {
         UUID playerId = p.getUniqueId();
         PlayerStatistics playerStats = cubesideStatistics.getStatistics(playerId);
         playerStats.increaseScore(iceSnowStatsKey, 1);
+    }
+
+    public void addIceSnowChristmasMined(Player p) {
+        UUID playerId = p.getUniqueId();
+        PlayerStatistics playerStats = cubesideStatistics.getStatistics(playerId);
+        GlobalStatistics globalStats = cubesideStatistics.getGlobalStatistics();
+
+        playerStats.increaseScore(christmas2026DailyPlayerSnowIceStatsKey, 1);
+        playerStats.increaseScore(christmas2026WeeklyPlayerSnowIceStatsKey, 1);
+        globalStats.increaseValue(christmas2026DailyCommunitySnowIceStatsKey, 1);
+        globalStats.increaseValue(christmas2026WeeklyCommunitySnowIceStatsKey, 1);
     }
 
     public void addMonsterSlayen(Player p) {
@@ -1112,6 +1258,17 @@ public class OreFarmStatsPlugin extends JavaPlugin {
         globalStatistic.increaseValue(birthday2026CommunityLumaFedStatsKey, 1);
     }
 
+    public void addChristmasLumaScore(Player p) {
+        UUID playerId = p.getUniqueId();
+        PlayerStatistics playerStats = cubesideStatistics.getStatistics(playerId);
+        GlobalStatistics globalStatistic = cubesideStatistics.getGlobalStatistics();
+
+        playerStats.increaseScore(christmas2026DailyPlayerSnowmanFedStatsKey, 1);
+        playerStats.increaseScore(christmas2026WeeklyPlayerSnowmanFedStatsKey, 1);
+        globalStatistic.increaseValue(christmas2026DailyCommunitySnowmanFedStatsKey, 1);
+        globalStatistic.increaseValue(christmas2026WeeklyCommunitySnowmanFedStatsKey, 1);
+    }
+
     public void addBirthdayWheatScore(Player p, Location location) {
         UUID uuid = p.getUniqueId();
         communityEventveggieLocationsPlayer.putIfAbsent(uuid, new LinkedList<>());
@@ -1140,5 +1297,16 @@ public class OreFarmStatsPlugin extends JavaPlugin {
 
         playerStats.increaseScore(birthday2026PlayerIllagerKilledStatsKey, 1);
         globalStatistic.increaseValue(birthday2026CommunityIllagerKilledStatsKey, 1);
+    }
+
+    public void addChristmasBlazesScore(Player p) {
+        UUID playerId = p.getUniqueId();
+        PlayerStatistics playerStats = cubesideStatistics.getStatistics(playerId);
+        GlobalStatistics globalStatistic = cubesideStatistics.getGlobalStatistics();
+
+        playerStats.increaseScore(christmas2026DailyPlayerBlazesKilledStatsKey, 1);
+        globalStatistic.increaseValue(christmas2026DailyCommunityBlazesKilledStatsKey, 1);
+        playerStats.increaseScore(christmas2026WeeklyPlayerBlazesKilledStatsKey, 1);
+        globalStatistic.increaseValue(christmas2026WeeklyCommunityBlazesKilledStatsKey, 1);
     }
 }
