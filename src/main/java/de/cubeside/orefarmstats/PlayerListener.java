@@ -261,7 +261,8 @@ public class PlayerListener implements Listener {
 
     @EventHandler(priority = EventPriority.MONITOR)
     public void onFeedingLuma(PlayerInteractEntityEvent e) {
-        if (!plugin.isNowInEvent() || plugin.getCurrentEventWeek() < 0) {
+        int week = plugin.getCurrentEventWeek();
+        if (!plugin.isNowInEvent() || week < 0) {
             if (e.getRightClicked().getUniqueId().equals(plugin.getReceivingEntity())) {
                 Audience.audience(e.getPlayer()).sendMessage(Component.text("Aktuell gibt es kein laufendes Event, wo du ein Item abgeben könntest.", NamedTextColor.GOLD));
             }
@@ -278,7 +279,7 @@ public class PlayerListener implements Listener {
         Entity receiver = e.getRightClicked();
 
         ItemStack[] stacks = e.getPlayer().getInventory().getContents();
-        Material giveItem = Material.RECOVERY_COMPASS;
+        Material giveItem = plugin.getCurrentEventMaterial(week);
         for (ItemStack item : stacks) {
             if (item != null && item.getType() == giveItem && Boolean.TRUE.equals(item.getData(DataComponentTypes.ENCHANTMENT_GLINT_OVERRIDE))) {
                 Key model = item.getData(DataComponentTypes.ITEM_MODEL);

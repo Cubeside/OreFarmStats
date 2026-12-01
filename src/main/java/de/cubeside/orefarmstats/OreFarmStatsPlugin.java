@@ -121,6 +121,7 @@ public class OreFarmStatsPlugin extends JavaPlugin {
     private long eventEndMillis;
     private long[] eventWeekMillis = new long[3];
     private boolean[] eventWeekResets = new boolean[3];
+    private Material[] eventWeekMaterials = new Material[4];
     private long kuchenNachspawnEventEndMillis;
 
     private StatisticKey eventSchweinereitenStatsKey;
@@ -366,6 +367,11 @@ public class OreFarmStatsPlugin extends JavaPlugin {
         eventWeekMillis[1] = c.getTimeInMillis();
         c.set(2026, Calendar.DECEMBER, 20, 0, 0, 0);
         eventWeekMillis[2] = c.getTimeInMillis();
+
+        eventWeekMaterials[0] = Material.RECOVERY_COMPASS;
+        eventWeekMaterials[1] = Material.COMPASS;
+        eventWeekMaterials[2] = Material.CLOCK;
+        eventWeekMaterials[3] = Material.POISONOUS_POTATO;
 
         c.set(2026, Calendar.MAY, 4, 0, 0, 0);
         kuchenNachspawnEventEndMillis = c.getTimeInMillis();
@@ -901,6 +907,14 @@ public class OreFarmStatsPlugin extends JavaPlugin {
             }
         }
         return eventWeekMillis.length;
+    }
+
+    public Material getCurrentEventMaterial(int week) {
+        if (week >= 0 && week < eventWeekMaterials.length) {
+            return eventWeekMaterials[week];
+        } else {
+            return Material.AIR;
+        }
     }
 
     public void checkForNewWeek() {
