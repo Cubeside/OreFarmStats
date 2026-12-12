@@ -154,7 +154,7 @@ public class DrawWinnerCommand extends SubCommand {
                     StatisticKey statsKey = cubesideStatistics.getStatisticKey(key, false);
                     if (statsKey != null && value > 0) {
                         Map<UUID, Double> playerScores = new HashMap<>();
-                        statsKey.getTop(256, TimeFrame.ALL_TIME, playersWithScores -> {
+                        statsKey.getTop(1024, TimeFrame.ALL_TIME, playersWithScores -> {
                             for (PlayerWithScore playerWithScore : playersWithScores) {
                                 UUID playerId = playerWithScore.getPlayer().getOwner();
                                 Object scaleFactor = statsKeys.get(key);

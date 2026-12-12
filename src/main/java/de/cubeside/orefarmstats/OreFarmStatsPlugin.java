@@ -368,6 +368,17 @@ public class OreFarmStatsPlugin extends JavaPlugin {
         c.set(2026, Calendar.DECEMBER, 20, 0, 0, 0);
         eventWeekMillis[2] = c.getTimeInMillis();
 
+        if (!getConfig().contains("eventLastStatsReset") && System.currentTimeMillis() <= eventEndMillis) {
+            getConfig().set("eventLastStatsReset", getCurrentEventWeek());
+            saveConfig();
+        }
+
+        if (getConfig().contains("eventLastStatsReset")) {
+            for (int i = 0; i < getConfig().getInt("eventLastStatsReset"); i++) {
+                eventWeekResets[i] = true;
+            }
+        }
+
         eventWeekMaterials[0] = Material.RECOVERY_COMPASS;
         eventWeekMaterials[1] = Material.COMPASS;
         eventWeekMaterials[2] = Material.CLOCK;
@@ -614,6 +625,8 @@ public class OreFarmStatsPlugin extends JavaPlugin {
             public void run() {
                 long now = System.currentTimeMillis();
                 if (now >= eventEndMillis) {
+                    getConfig().set("eventLastStatsReset", null);
+                    saveConfig();
                     this.cancel();
                     return;
                 }
@@ -948,6 +961,9 @@ public class OreFarmStatsPlugin extends JavaPlugin {
         if (!playersWithScores.isEmpty()) {
             return;
         }
+
+        getConfig().set("eventLastStatsReset", getCurrentEventWeek());
+        saveConfig();
 
         GlobalStatistics gStats = cubesideStatistics.getGlobalStatistics();
         gStats.setValue(christmas2026WeeklyCommunitySnowIceStatsKey, 0);
