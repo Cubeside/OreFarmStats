@@ -2,6 +2,8 @@ package de.cubeside.orefarmstats;
 
 import de.iani.cubesidestats.api.CubesideStatisticsAPI;
 import de.iani.cubesidestats.api.GlobalStatisticKey;
+import de.iani.cubesidestats.api.GlobalStatisticsQueryKey;
+import de.iani.cubesidestats.api.StatisticsQueryKey;
 import de.iani.cubesidestats.api.TimeFrame;
 import de.iani.cubesideutils.Pair;
 import java.util.ArrayList;
@@ -226,18 +228,25 @@ public class StatsDisplayManager {
             updateDisplayEntity(id);
             return;
         }
+        ArrayList<StatisticsQueryKey> queryKeys = new ArrayList<>();
         statsKeys.forEach(statsKey -> {
             GlobalStatisticKey key = cubesideStatistics.getGlobalStatisticKey(statsKey, false);
             if (key != null) {
-                cubesideStatistics.getGlobalStatistics().getValue(key, TimeFrame.ALL_TIME, allTime -> {
-                    String text = statsMessages.get(new Pair<>(id, statsKey));
-                    text = text.replaceAll("%", "%%").replaceFirst("%%d", "%d");
-                    text = String.format(text, allTime);
-                    components.add(getTextComponent(text));
-                    timeFrameStats.put(id, getCombinedText(components, "\n"));
-                    updateDisplayEntity(id);
-                });
+                queryKeys.add(new GlobalStatisticsQueryKey(key, TimeFrame.ALL_TIME));
             }
+        });
+        cubesideStatistics.queryStats(queryKeys, result -> {
+            for (StatisticsQueryKey key : queryKeys) {
+                if (key instanceof GlobalStatisticsQueryKey globalKey) {
+                    Integer value = result.get(key);
+                    String text = statsMessages.get(new Pair<>(id, globalKey.getKey().getName()));
+                    text = text.replaceAll("%", "%%").replaceFirst("%%d", "%d");
+                    text = String.format(text, value);
+                    components.add(getTextComponent(text));
+                }
+            }
+            timeFrameStats.put(id, getCombinedText(components, "\n"));
+            updateDisplayEntity(id);
         });
     }
 
@@ -260,8 +269,9 @@ public class StatsDisplayManager {
         }
 
         Component component = timeFrameStats.getOrDefault(id, Component.empty());
-
-        textDisplay.text(component);
+        if (!component.equals(textDisplay.text())) {
+            textDisplay.text(component);
+        }
     }
 
     private TextComponent getTextComponent(String text) {
